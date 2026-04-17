@@ -1,0 +1,95 @@
+extends Node2D
+
+# --- الإعدادات العامة ---
+var current_room = 1
+var total_rooms = 6
+var is_puzzle_solved = false
+var horror_mode = false
+
+# تعريف المسارات (تأكد من تسمية الملفات في مشروعك بنفس الأسماء)
+onready var video_player = $CanvasLayer/VideoPlayer
+onready var black_screen = $CanvasLayer/BlackOverlay
+onready var player = $Player
+
+func _ready():
+    # إعداد الغرفة الأولى عند بدء اللعبة
+    setup_room(current_room)
+    black_screen.hide()
+
+# --- نظام إدارة الغرف ---
+func setup_room(room_id):
+    print("بدء المرحلة: ", room_id)
+    is_puzzle_solved = false
+    
+    # 1. قفل الأبواب فور دخول الغرفة
+    lock_all_doors()
+    
+    # 2. تفعيل الرعب إذا وصلنا للغرفة الرابعة
+    if room_id >= 4:
+        horror_mode = true
+        trigger_horror_effects()
+    
+    # 3. إظهار لغز الغرفة (سهل في البداية، يصعب لاحقاً)
+    spawn_puzzle(room_id)
+
+func spawn_puzzle(room_id):
+    if room_id <= 3:
+        print("لغز سهل: ابحث عن المفتاح أو رتب الأشياء.")
+    else:
+        print("لغز صعب: حل الشفرة بينما تلاحقك الأصوات.")
+
+# يتم استدعاء هذه الدالة عند حل اللاعب للغز
+func _on_puzzle_solved():
+    is_puzzle_solved = true
+    unlock_all_doors()
+    print("تم حل اللغز! يمكنك الانتقال للغرفة التالية.")
+
+# --- نظام الانتقال والفشل ---
+func _on_door_area_entered(body):
+    if body.name == "Player":
+        if is_puzzle_solved:
+            next_step()
+        else:
+            # إذا فشل أو لم يحل اللغز، يعود لبداية الباب كما طلبت
+            respawn_player_at_door()
+
+func next_step():
+    if current_room < total_rooms:
+        current_room += 1
+        setup_room(current_room)
+    else:
+        # إذا خرج من الغرفة السادسة.. يبدأ تسلسل النهاية
+        start_staircase_sequence()
+
+# --- تسلسل النهاية (الدرج والسقوط) ---
+func start_staircase_sequence():
+    # تغيير المشهد لممر الدرج الطويل
+    player.can_move = false 
+    # محاكاة السقوط
+    var tween = create_tween()
+    tween.tween_property(player, "position", player.position + Vector2(0, 500), 2.0)
+    
+    yield(get_tree().create_timer(1.5), "timeout")
+    trigger_final_video()
+
+func trigger_final_video():
+    black_screen.show() # شاشة سوداء فجأة
+    video_player.play() # تشغيل الفيديو (الذي يظهر فيه التحول المرعب)
+    print("نهاية الشابتر 1")
+
+# --- وظائف مساعدة ---
+func lock_all_doors():
+    # كود لمنع اللاعب من الخروج (تصادم/Collision)
+    pass
+
+func unlock_all_doors():
+    # كود لفتح التصادم والسماح بالخروج
+    pass
+
+func respawn_player_at_door():
+    # إعادة تموضع اللاعب أمام الباب
+    player.position = Vector2(0, 0) # تعتمد على إحداثيات بابك
+
+func trigger_horror_effects():
+    # تغيير الإضاءة، إضافة أصوات غريبة، أو اهتزاز الشاشة
+    pass
